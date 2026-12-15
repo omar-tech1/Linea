@@ -553,7 +553,7 @@ function finishIntro(){
 }
 
 /* the film runs on its own until the visitor takes over with the scroll */
-var freePlay = true, handoff = null, sampleTick = 0;
+var freePlay = true, pOffset = 0, sampleTick = 0;
 document.documentElement.classList.add('free');
 function startFilm(){
   try {
@@ -566,7 +566,10 @@ function endFreePlay(){
   freePlay = false;
   document.documentElement.classList.remove('free');
   try { vid.pause(); } catch(e) {}
-  handoff = {from: vid.currentTime, t0: (window.performance && performance.now) ? performance.now() : Date.now()};
+  /* the scroll picks up from the frame the film had reached: the mapping is offset,
+     so scrolling down only ever moves the film forward */
+  pOffset = curveProgress(vid.currentTime);
+  progress = smooth = pOffset;
 }
 ['wheel','touchstart','keydown','scroll'].forEach(function(ev){
   window.addEventListener(ev, endFreePlay, {passive:true});
@@ -743,8 +746,20 @@ function curveTime(p){
   return DUR;
 }
 
+function curveProgress(t){
+  var tt = t / DUR * 10;
+  for(var i = 1; i < CURVE.length; i++){
+    if(tt <= CURVE[i][1]){
+      var a = CURVE[i - 1], b = CURVE[i];
+      var f = (tt - a[1]) / ((b[1] - a[1]) || 1);
+      return a[0] + (b[0] - a[0]) * f;
+    }
+  }
+  return 1;
+}
+
 function tick(){
-  var target = readProgress();
+  var target = Math.min(1, readProgress() + pOffset);
   progress = target;
   smooth += (target - smooth) * (reduce ? 1 : 0.16);
   if(Math.abs(target - smooth) < 0.0004) smooth = target;
@@ -752,22 +767,14 @@ function tick(){
   if(freePlay){
     if((++sampleTick % 6) === 0) sampleFrame();
   } else {
-    var t = curveTime(smooth);
-    if(handoff){
-      var now = (window.performance && performance.now) ? performance.now() : Date.now();
-      var k = (now - handoff.t0) / 380;
-      if(k >= 1){ handoff = null; }
-      else { var e = 1 - Math.pow(1 - k, 2); seekTo(handoff.from + (t - handoff.from) * e); }
-    } else {
-      seekTo(t);
-    }
+    seekTo(curveTime(smooth));
   }
   paint();
   requestAnimationFrame(tick);
 }
 
 /* paint once immediately so the first frame is right */
-progress = smooth = readProgress();
+progress = smooth = Math.min(1, readProgress() + pOffset);
 paint();
 sampleFrame();
 requestAnimationFrame(tick);
