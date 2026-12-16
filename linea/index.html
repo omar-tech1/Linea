@@ -661,6 +661,19 @@ body.viewer-full::after{
     .card .heart svg{width:13px;height:13px}
     .cat-label{font-size:10px;padding:1px 2px 0}
   }
+
+  /* ── phone catalog: the collection card flows to its natural height ──
+     The collection is absolutely positioned inside the stage on desktop, where
+     the stage has a fixed height. On a phone that clipped the grid mid-row and
+     left the rest of the stage empty. Here the collection sits in normal flow
+     and the stage takes its height from the content. */
+  @media (max-width:900px){
+    main.mode-catalog .stage{height:auto;min-height:0}
+    main.mode-catalog .collection{position:static;inset:auto;opacity:1}
+    main.mode-catalog .grid{flex:0 0 auto;min-height:0;overflow:visible;padding-bottom:0}
+    main.mode-catalog .viewer{display:none}
+    main:not(.mode-catalog) .collection{display:none}
+  }
 </style>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/favicon.svg">
